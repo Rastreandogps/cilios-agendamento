@@ -1,0 +1,1771 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lash Studio — Sistema de Agendamento</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --rose: #C9607A;
+    --rose-light: #F5D6DF;
+    --rose-pale: #FDF0F3;
+    --rose-deep: #8B3A50;
+    --blush: #F2C4CE;
+    --nude: #F7EDE8;
+    --taupe: #C5A898;
+    --charcoal: #2D2020;
+    --brown-mid: #6B4040;
+    --white: #FFFFFF;
+    --gray-light: #F9F5F4;
+    --gray-border: #E8DCDA;
+    --text-main: #2D2020;
+    --text-muted: #9E7A7A;
+    --success: #5A9E7A;
+    --danger: #C95555;
+    --warning: #D4954A;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--nude);
+    color: var(--text-main);
+    min-height: 100vh;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    width: 240px;
+    background: var(--charcoal);
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    z-index: 100;
+    transition: transform 0.3s ease;
+  }
+
+  .sidebar-logo {
+    padding: 32px 24px 24px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .sidebar-logo .logo-icon {
+    font-size: 28px;
+    line-height: 1;
+    margin-bottom: 8px;
+    display: block;
+  }
+
+  .sidebar-logo h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 300;
+    font-size: 22px;
+    color: var(--blush);
+    letter-spacing: 0.03em;
+    line-height: 1.2;
+  }
+
+  .sidebar-logo span {
+    font-size: 11px;
+    color: var(--taupe);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    display: block;
+    margin-top: 2px;
+  }
+
+  .sidebar-nav {
+    flex: 1;
+    padding: 16px 0;
+    overflow-y: auto;
+  }
+
+  .nav-section-label {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.25);
+    padding: 12px 24px 6px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 24px;
+    cursor: pointer;
+    color: rgba(255,255,255,0.55);
+    font-size: 14px;
+    font-weight: 400;
+    transition: all 0.2s;
+    border-left: 3px solid transparent;
+  }
+
+  .nav-item:hover { color: rgba(255,255,255,0.9); background: rgba(255,255,255,0.04); }
+  .nav-item.active {
+    color: var(--blush);
+    border-left-color: var(--rose);
+    background: rgba(201,96,122,0.12);
+  }
+
+  .nav-item svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+  .sidebar-footer {
+    padding: 16px 24px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    font-size: 12px;
+    color: rgba(255,255,255,0.3);
+  }
+
+  /* MAIN */
+  .main {
+    margin-left: 240px;
+    min-height: 100vh;
+    transition: margin 0.3s;
+  }
+
+  .topbar {
+    background: var(--white);
+    border-bottom: 1px solid var(--gray-border);
+    padding: 0 32px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+
+  .page-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 20px;
+    font-weight: 400;
+    color: var(--charcoal);
+    letter-spacing: 0.01em;
+  }
+
+  .topbar-actions { display: flex; align-items: center; gap: 12px; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 18px;
+    border-radius: 50px;
+    font-size: 13.5px;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    border: none;
+    font-weight: 500;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .btn-primary {
+    background: var(--rose);
+    color: var(--white);
+  }
+  .btn-primary:hover { background: var(--rose-deep); }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--rose);
+    border: 1.5px solid var(--rose);
+  }
+  .btn-outline:hover { background: var(--rose-pale); }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-muted);
+    border: 1.5px solid var(--gray-border);
+  }
+  .btn-ghost:hover { border-color: var(--rose); color: var(--rose); }
+
+  .btn svg { width: 16px; height: 16px; }
+
+  /* PAGE */
+  .page { display: none; padding: 28px 32px 48px; }
+  .page.active { display: block; }
+
+  /* CARDS */
+  .card {
+    background: var(--white);
+    border: 1px solid var(--gray-border);
+    border-radius: 16px;
+    padding: 20px 24px;
+  }
+
+  .card-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--charcoal);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* STATS */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .stat-card {
+    background: var(--white);
+    border: 1px solid var(--gray-border);
+    border-radius: 16px;
+    padding: 20px 22px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--rose);
+    border-radius: 16px 16px 0 0;
+  }
+
+  .stat-card:nth-child(2)::before { background: var(--taupe); }
+  .stat-card:nth-child(3)::before { background: var(--success); }
+  .stat-card:nth-child(4)::before { background: var(--warning); }
+
+  .stat-label {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .stat-value {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 30px;
+    font-weight: 500;
+    color: var(--charcoal);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .stat-sub { font-size: 12px; color: var(--text-muted); }
+
+  /* TABLE */
+  .table-wrap { overflow-x: auto; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+
+  th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--gray-border);
+    background: var(--gray-light);
+  }
+
+  th:first-child { border-radius: 8px 0 0 8px; }
+  th:last-child { border-radius: 0 8px 8px 0; }
+
+  td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--gray-border);
+    color: var(--text-main);
+    vertical-align: middle;
+  }
+
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--rose-pale); }
+
+  /* BADGE */
+  .badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 50px;
+    font-size: 11.5px;
+    font-weight: 500;
+  }
+
+  .badge-agendado { background: #EBF5EE; color: #2D7A4F; }
+  .badge-confirmado { background: #E8EFF9; color: #2857A4; }
+  .badge-concluido { background: #F0F0F0; color: #555; }
+  .badge-cancelado { background: #FDEAEA; color: #A33232; }
+  .badge-pendente { background: #FEF3E4; color: #994D00; }
+
+  /* MODAL */
+  .modal-bg {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(45,32,32,0.55);
+    z-index: 999;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .modal-bg.open { display: flex; }
+
+  .modal {
+    background: var(--white);
+    border-radius: 20px;
+    width: 100%;
+    max-width: 560px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 24px 60px rgba(45,32,32,0.2);
+  }
+
+  .modal-header {
+    padding: 24px 28px 16px;
+    border-bottom: 1px solid var(--gray-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .modal-header h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 21px;
+    font-weight: 400;
+    color: var(--charcoal);
+  }
+
+  .modal-close {
+    width: 32px; height: 32px;
+    background: var(--gray-light);
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-muted);
+    font-size: 18px;
+    transition: background 0.2s;
+  }
+  .modal-close:hover { background: var(--rose-light); color: var(--rose-deep); }
+
+  .modal-body { padding: 20px 28px 28px; }
+
+  /* FORM */
+  .form-row { margin-bottom: 16px; }
+  .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+
+  input, select, textarea {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1.5px solid var(--gray-border);
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--text-main);
+    background: var(--white);
+    outline: none;
+    transition: border-color 0.2s;
+    -webkit-appearance: none;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--rose);
+    box-shadow: 0 0 0 3px rgba(201,96,122,0.1);
+  }
+
+  textarea { resize: vertical; min-height: 80px; }
+
+  .form-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--gray-border);
+  }
+
+  /* GRID 2 */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+
+  /* SERVIÇOS */
+  .service-card {
+    background: var(--white);
+    border: 1.5px solid var(--gray-border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    position: relative;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    cursor: default;
+  }
+
+  .service-card:hover {
+    border-color: var(--blush);
+    box-shadow: 0 4px 16px rgba(201,96,122,0.1);
+  }
+
+  .service-card-actions {
+    position: absolute;
+    top: 14px; right: 14px;
+    display: flex; gap: 6px;
+  }
+
+  .icon-btn {
+    width: 28px; height: 28px;
+    border: 1px solid var(--gray-border);
+    background: var(--gray-light);
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-muted);
+    transition: all 0.2s;
+    font-size: 13px;
+  }
+  .icon-btn:hover { border-color: var(--rose); color: var(--rose); background: var(--rose-pale); }
+
+  .service-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--charcoal);
+    margin-bottom: 4px;
+  }
+
+  .service-tag {
+    display: inline-block;
+    font-size: 11px;
+    background: var(--rose-light);
+    color: var(--rose-deep);
+    border-radius: 50px;
+    padding: 3px 9px;
+    margin-bottom: 10px;
+  }
+
+  .service-desc { font-size: 12.5px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.5; }
+
+  .service-price-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-top: 1px solid var(--gray-border);
+    padding-top: 12px;
+    margin-top: auto;
+  }
+
+  .service-price-item { text-align: center; }
+  .service-price-item .price-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 2px; }
+  .service-price-item .price-val { font-family: 'Cormorant Garamond', serif; font-size: 20px; font-weight: 500; color: var(--rose-deep); }
+
+  /* AGENDA */
+  .agenda-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .agenda-nav-btn {
+    width: 36px; height: 36px;
+    border: 1.5px solid var(--gray-border);
+    background: var(--white);
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--rose);
+    font-size: 15px;
+    transition: all 0.2s;
+  }
+  .agenda-nav-btn:hover { background: var(--rose-pale); border-color: var(--rose); }
+
+  .agenda-month-label {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 20px;
+    font-weight: 400;
+    color: var(--charcoal);
+    min-width: 180px;
+    text-align: center;
+  }
+
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+  }
+
+  .cal-day-name {
+    text-align: center;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 8px 0;
+  }
+
+  .cal-day {
+    min-height: 72px;
+    background: var(--white);
+    border: 1px solid var(--gray-border);
+    border-radius: 10px;
+    padding: 6px 7px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 13px;
+  }
+
+  .cal-day:hover { border-color: var(--rose); background: var(--rose-pale); }
+  .cal-day.today { border-color: var(--rose); border-width: 2px; }
+  .cal-day.other-month { opacity: 0.35; }
+  .cal-day.selected { background: var(--rose-pale); border-color: var(--rose); }
+
+  .cal-day-num {
+    font-weight: 500;
+    margin-bottom: 4px;
+    color: var(--charcoal);
+    font-size: 13px;
+  }
+
+  .cal-day.today .cal-day-num {
+    background: var(--rose);
+    color: white;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+  }
+
+  .cal-event {
+    font-size: 10px;
+    background: var(--rose-light);
+    color: var(--rose-deep);
+    border-radius: 4px;
+    padding: 2px 5px;
+    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* CLIENTES */
+  .client-card {
+    background: var(--white);
+    border: 1px solid var(--gray-border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+
+  .client-card:hover { border-color: var(--blush); box-shadow: 0 4px 14px rgba(201,96,122,0.1); }
+
+  .avatar {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    background: var(--rose-light);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--rose-deep);
+    flex-shrink: 0;
+  }
+
+  .client-info { flex: 1; min-width: 0; }
+  .client-name { font-weight: 500; font-size: 14px; color: var(--charcoal); }
+  .client-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+  .client-badge {
+    font-size: 11px;
+    background: var(--nude);
+    color: var(--brown-mid);
+    border-radius: 50px;
+    padding: 3px 9px;
+    flex-shrink: 0;
+  }
+
+  /* SEARCH */
+  .search-wrap {
+    position: relative;
+    flex: 1;
+    max-width: 280px;
+  }
+  .search-wrap input {
+    padding-left: 36px;
+    background: var(--gray-light);
+  }
+  .search-wrap svg {
+    position: absolute;
+    left: 10px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+    width: 16px; height: 16px;
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    background: var(--charcoal);
+    color: white;
+    padding: 12px 20px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    z-index: 9999;
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.3s;
+    display: flex; align-items: center; gap: 8px;
+    max-width: 320px;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast-icon { font-size: 16px; }
+
+  /* HAMBURGER */
+  .hamburger {
+    display: none;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px;
+    color: var(--charcoal);
+  }
+  .hamburger svg { width: 22px; height: 22px; }
+
+  /* DETAIL VIEW */
+  .appointment-detail {
+    background: var(--rose-pale);
+    border: 1px solid var(--blush);
+    border-radius: 14px;
+    padding: 18px 20px;
+    margin-bottom: 12px;
+    position: relative;
+  }
+
+  .appt-time {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 28px;
+    font-weight: 300;
+    color: var(--rose-deep);
+    margin-bottom: 6px;
+  }
+
+  .appt-client { font-size: 15px; font-weight: 500; color: var(--charcoal); }
+  .appt-service { font-size: 13px; color: var(--text-muted); margin-top: 3px; }
+
+  .appt-actions {
+    position: absolute;
+    top: 14px; right: 14px;
+    display: flex; gap: 6px;
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .sidebar { transform: translateX(-240px); }
+    .sidebar.open { transform: translateX(0); }
+    .main { margin-left: 0; }
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .grid-3 { grid-template-columns: 1fr 1fr; }
+    .hamburger { display: flex; }
+  }
+
+  @media (max-width: 600px) {
+    .stats-grid { grid-template-columns: 1fr; }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .form-row-2 { grid-template-columns: 1fr; }
+    .page { padding: 20px 16px 48px; }
+    .topbar { padding: 0 16px; }
+    .modal { border-radius: 16px 16px 0 0; }
+    .modal-bg { align-items: flex-end; padding: 0; }
+    .modal-body { padding: 16px 20px 24px; }
+    .modal-header { padding: 18px 20px 14px; }
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .section-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--charcoal);
+  }
+
+  .overlay-mobile {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.4);
+    z-index: 99;
+  }
+  .overlay-mobile.active { display: block; }
+
+  /* Animação de entrada */
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  .page.active { animation: fadeIn 0.3s ease; }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-muted);
+  }
+  .empty-state svg { width: 48px; height: 48px; margin-bottom: 12px; opacity: 0.4; }
+  .empty-state p { font-size: 14px; }
+
+  .divider { height: 1px; background: var(--gray-border); margin: 20px 0; }
+
+  input[type="color"] { height: 40px; padding: 4px 8px; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<div class="overlay-mobile" id="overlay" onclick="closeSidebar()"></div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <span class="logo-icon">✦</span>
+    <h1 id="studioName">Lash Studio</h1>
+    <span id="studioSlogan">by Beauty Expert</span>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Principal</div>
+    <div class="nav-item active" onclick="showPage('dashboard')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-item" onclick="showPage('agenda')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      Agenda
+    </div>
+    <div class="nav-item" onclick="showPage('agendamentos')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg>
+      Agendamentos
+    </div>
+    <div class="nav-section-label">Gestão</div>
+    <div class="nav-item" onclick="showPage('clientes')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+      Clientes
+    </div>
+    <div class="nav-item" onclick="showPage('servicos')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+      Serviços & Preços
+    </div>
+    <div class="nav-section-label">Sistema</div>
+    <div class="nav-item" onclick="showPage('configuracoes')">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      Configurações
+    </div>
+  </nav>
+  <div class="sidebar-footer">Lash Studio v1.0 ✦</div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <button class="hamburger" onclick="toggleSidebar()" aria-label="Menu">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <span class="page-title" id="topbarTitle">Dashboard</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-primary" onclick="openModal('agendamento')">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Novo Agendamento
+      </button>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="page active" id="page-dashboard">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Hoje</div>
+        <div class="stat-value" id="stat-hoje">0</div>
+        <div class="stat-sub">agendamentos</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Este Mês</div>
+        <div class="stat-value" id="stat-mes">0</div>
+        <div class="stat-sub">agendamentos</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Clientes</div>
+        <div class="stat-value" id="stat-clientes">0</div>
+        <div class="stat-sub">cadastrados</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Receita Mês</div>
+        <div class="stat-value" id="stat-receita">R$0</div>
+        <div class="stat-sub">estimada</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">
+          <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/></svg>
+          Próximos Agendamentos
+        </div>
+        <div id="dash-proximos">
+          <div class="empty-state"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/></svg><p>Nenhum agendamento ainda</p></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">
+          <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          Serviços Mais Pedidos
+        </div>
+        <div id="dash-servicos-pop">
+          <div class="empty-state"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><p>Faça agendamentos para ver aqui</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AGENDA CALENDÁRIO -->
+  <div class="page" id="page-agenda">
+    <div class="agenda-header">
+      <button class="agenda-nav-btn" onclick="mudaMes(-1)">&#8592;</button>
+      <span class="agenda-month-label" id="calLabel">Maio 2025</span>
+      <button class="agenda-nav-btn" onclick="mudaMes(1)">&#8594;</button>
+      <button class="btn btn-outline" onclick="openModal('agendamento')" style="margin-left:auto;">
+        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Agendar
+      </button>
+    </div>
+    <div class="card" style="padding:16px;">
+      <div class="cal-grid" id="calendarGrid"></div>
+    </div>
+    <div style="margin-top:20px;">
+      <div class="section-title" style="margin-bottom:12px;" id="calDayTitle">Agendamentos do Dia</div>
+      <div id="calDayList"><div class="empty-state"><p>Clique em um dia para ver os agendamentos</p></div></div>
+    </div>
+  </div>
+
+  <!-- AGENDAMENTOS -->
+  <div class="page" id="page-agendamentos">
+    <div class="section-header">
+      <div class="section-title">Todos os Agendamentos</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <div class="search-wrap">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" placeholder="Buscar cliente..." id="searchAgendamento" oninput="renderAgendamentos()">
+        </div>
+        <select id="filterStatus" onchange="renderAgendamentos()" style="width:auto;padding:9px 14px;">
+          <option value="">Todos os status</option>
+          <option value="Agendado">Agendado</option>
+          <option value="Confirmado">Confirmado</option>
+          <option value="Concluído">Concluído</option>
+          <option value="Cancelado">Cancelado</option>
+        </select>
+      </div>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Cliente</th>
+              <th>Serviço</th>
+              <th>Data</th>
+              <th>Horário</th>
+              <th>Valor</th>
+              <th>Status</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tableAgendamentos"><tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:32px;">Nenhum agendamento</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLIENTES -->
+  <div class="page" id="page-clientes">
+    <div class="section-header">
+      <div class="section-title">Clientes Cadastrados</div>
+      <div style="display:flex;gap:10px;">
+        <div class="search-wrap">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" placeholder="Buscar..." id="searchCliente" oninput="renderClientes()">
+        </div>
+        <button class="btn btn-primary" onclick="openModal('cliente')">
+          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Nova Cliente
+        </button>
+      </div>
+    </div>
+    <div id="clientesList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;"></div>
+  </div>
+
+  <!-- SERVIÇOS -->
+  <div class="page" id="page-servicos">
+    <div class="section-header">
+      <div class="section-title">Serviços & Tabela de Preços</div>
+      <button class="btn btn-primary" onclick="openModal('servico')">
+        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Novo Serviço
+      </button>
+    </div>
+    <div id="servicosList" class="grid-3"></div>
+  </div>
+
+  <!-- CONFIGURAÇÕES -->
+  <div class="page" id="page-configuracoes">
+    <div style="max-width:560px;">
+      <div class="card">
+        <div class="card-title">Dados do Estúdio</div>
+        <div class="form-row">
+          <label>Nome do Estúdio</label>
+          <input type="text" id="cfg-nome" value="Lash Studio">
+        </div>
+        <div class="form-row">
+          <label>Slogan / Profissional</label>
+          <input type="text" id="cfg-slogan" value="by Beauty Expert">
+        </div>
+        <div class="form-row">
+          <label>Telefone / WhatsApp</label>
+          <input type="text" id="cfg-tel" placeholder="(21) 9 0000-0000">
+        </div>
+        <div class="form-row">
+          <label>Endereço</label>
+          <input type="text" id="cfg-end" placeholder="Rua das Flores, 123 — Rio de Janeiro">
+        </div>
+        <div class="form-row">
+          <label>Instagram</label>
+          <input type="text" id="cfg-insta" placeholder="@seuinstagram">
+        </div>
+        <div class="form-footer">
+          <button class="btn btn-primary" onclick="salvarConfig()">Salvar Configurações</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <div class="card-title">Horário de Atendimento</div>
+        <div id="horariosGrid"></div>
+        <div class="form-footer">
+          <button class="btn btn-primary" onclick="salvarHorarios()">Salvar Horários</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <span class="toast-icon">✓</span>
+  <span id="toastMsg">Salvo com sucesso!</span>
+</div>
+
+<!-- MODAL AGENDAMENTO -->
+<div class="modal-bg" id="modal-agendamento">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modalAgendTitulo">Novo Agendamento</h2>
+      <button class="modal-close" onclick="closeModal('agendamento')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="apptEditId">
+      <div class="form-row">
+        <label>Cliente *</label>
+        <select id="apptCliente">
+          <option value="">Selecione a cliente...</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>Serviço *</label>
+        <select id="apptServico" onchange="autoFillPreco()">
+          <option value="">Selecione o serviço...</option>
+        </select>
+      </div>
+      <div class="form-row-2">
+        <div>
+          <label>Data *</label>
+          <input type="date" id="apptData">
+        </div>
+        <div>
+          <label>Horário *</label>
+          <input type="time" id="apptHora">
+        </div>
+      </div>
+      <div class="form-row-2">
+        <div>
+          <label>Valor (R$)</label>
+          <input type="number" id="apptValor" placeholder="0.00" step="0.01">
+        </div>
+        <div>
+          <label>Status</label>
+          <select id="apptStatus">
+            <option>Agendado</option>
+            <option>Confirmado</option>
+            <option>Concluído</option>
+            <option>Cancelado</option>
+            <option>Pendente</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>Observações</label>
+        <textarea id="apptObs" placeholder="Preferências, alergias, histórico..."></textarea>
+      </div>
+      <div class="form-footer">
+        <button class="btn btn-ghost" onclick="closeModal('agendamento')">Cancelar</button>
+        <button class="btn btn-primary" onclick="salvarAgendamento()">Salvar Agendamento</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CLIENTE -->
+<div class="modal-bg" id="modal-cliente">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modalClienteTitulo">Nova Cliente</h2>
+      <button class="modal-close" onclick="closeModal('cliente')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="clienteEditId">
+      <div class="form-row">
+        <label>Nome Completo *</label>
+        <input type="text" id="clienteNome" placeholder="Nome da cliente">
+      </div>
+      <div class="form-row-2">
+        <div>
+          <label>Telefone / WhatsApp</label>
+          <input type="text" id="clienteTel" placeholder="(21) 9 0000-0000">
+        </div>
+        <div>
+          <label>Data de Nascimento</label>
+          <input type="date" id="clienteNasc">
+        </div>
+      </div>
+      <div class="form-row">
+        <label>E-mail</label>
+        <input type="email" id="clienteEmail" placeholder="email@exemplo.com">
+      </div>
+      <div class="form-row">
+        <label>Instagram</label>
+        <input type="text" id="clienteInsta" placeholder="@instagram">
+      </div>
+      <div class="form-row">
+        <label>Observações / Histórico</label>
+        <textarea id="clienteObs" placeholder="Alergias, preferências, tipo de cílio preferido..."></textarea>
+      </div>
+      <div class="form-footer">
+        <button class="btn btn-ghost" onclick="closeModal('cliente')">Cancelar</button>
+        <button class="btn btn-primary" onclick="salvarCliente()">Salvar Cliente</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SERVIÇO -->
+<div class="modal-bg" id="modal-servico">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modalServicoTitulo">Novo Serviço</h2>
+      <button class="modal-close" onclick="closeModal('servico')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="servicoEditId">
+      <div class="form-row">
+        <label>Nome do Serviço *</label>
+        <input type="text" id="servicoNome" placeholder="Ex: Volume Russo">
+      </div>
+      <div class="form-row">
+        <label>Categoria / Técnica</label>
+        <select id="servicoCategoria">
+          <option>Fio a Fio</option>
+          <option>Volume Russo</option>
+          <option>Mega Volume</option>
+          <option>Híbrido</option>
+          <option>Volume Brasileiro</option>
+          <option>Fox Eyes</option>
+          <option>Manutenção</option>
+          <option>Remoção</option>
+          <option>Outro</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>Descrição</label>
+        <textarea id="servicoDesc" placeholder="Descreva o serviço, efeito e indicação..."></textarea>
+      </div>
+      <div class="form-row-2">
+        <div>
+          <label>Preço Aplicação (R$)</label>
+          <input type="number" id="servicoPreco" placeholder="0.00" step="0.01">
+        </div>
+        <div>
+          <label>Preço Manutenção (R$)</label>
+          <input type="number" id="servicoManutencao" placeholder="0.00" step="0.01">
+        </div>
+      </div>
+      <div class="form-row">
+        <label>Duração Estimada</label>
+        <select id="servicoDuracao">
+          <option value="1h">1 hora</option>
+          <option value="1h30">1h 30min</option>
+          <option value="2h" selected>2 horas</option>
+          <option value="2h30">2h 30min</option>
+          <option value="3h">3 horas</option>
+          <option value="3h+">3h ou mais</option>
+        </select>
+      </div>
+      <div class="form-footer">
+        <button class="btn btn-ghost" onclick="closeModal('servico')">Cancelar</button>
+        <button class="btn btn-primary" onclick="salvarServico()">Salvar Serviço</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ========== STATE ==========
+let state = {
+  agendamentos: JSON.parse(localStorage.getItem('lash_agendamentos') || '[]'),
+  clientes: JSON.parse(localStorage.getItem('lash_clientes') || '[]'),
+  servicos: JSON.parse(localStorage.getItem('lash_servicos') || '[]'),
+  config: JSON.parse(localStorage.getItem('lash_config') || '{}'),
+  horarios: JSON.parse(localStorage.getItem('lash_horarios') || 'null') || {
+    'Segunda': { ativo: true, inicio: '09:00', fim: '18:00' },
+    'Terça':   { ativo: true, inicio: '09:00', fim: '18:00' },
+    'Quarta':  { ativo: true, inicio: '09:00', fim: '18:00' },
+    'Quinta':  { ativo: true, inicio: '09:00', fim: '18:00' },
+    'Sexta':   { ativo: true, inicio: '09:00', fim: '18:00' },
+    'Sábado':  { ativo: true, inicio: '09:00', fim: '14:00' },
+    'Domingo': { ativo: false, inicio: '09:00', fim: '12:00' }
+  },
+  calMes: new Date().getMonth(),
+  calAno: new Date().getFullYear(),
+  calDiaSel: null
+};
+
+function saveState() {
+  localStorage.setItem('lash_agendamentos', JSON.stringify(state.agendamentos));
+  localStorage.setItem('lash_clientes', JSON.stringify(state.clientes));
+  localStorage.setItem('lash_servicos', JSON.stringify(state.servicos));
+  localStorage.setItem('lash_config', JSON.stringify(state.config));
+  localStorage.setItem('lash_horarios', JSON.stringify(state.horarios));
+}
+
+// ========== UTILS ==========
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+function showToast(msg, tipo) {
+  const t = document.getElementById('toast');
+  const icons = { success: '✓', error: '✕', info: 'ℹ' };
+  document.getElementById('toastMsg').textContent = msg;
+  document.querySelector('.toast-icon').textContent = icons[tipo] || '✓';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function formatDate(d) {
+  if (!d) return '';
+  const [y, m, dd] = d.split('-');
+  return `${dd}/${m}/${y}`;
+}
+
+function formatMoney(v) {
+  if (!v && v !== 0) return '—';
+  return 'R$ ' + parseFloat(v).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+}
+
+function getInitials(name) {
+  if (!name) return '?';
+  return name.split(' ').slice(0, 2).map(n => n[0]).join('').toUpperCase();
+}
+
+// ========== NAVIGATION ==========
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.textContent.trim().toLowerCase().includes(id.slice(0, 5).toLowerCase())) n.classList.add('active');
+  });
+  const titles = {
+    dashboard: 'Dashboard', agenda: 'Agenda', agendamentos: 'Agendamentos',
+    clientes: 'Clientes', servicos: 'Serviços & Preços', configuracoes: 'Configurações'
+  };
+  document.getElementById('topbarTitle').textContent = titles[id] || '';
+
+  if (id === 'agenda') renderCalendario();
+  if (id === 'agendamentos') renderAgendamentos();
+  if (id === 'clientes') renderClientes();
+  if (id === 'servicos') renderServicos();
+  if (id === 'dashboard') renderDashboard();
+  if (id === 'configuracoes') renderConfig();
+  closeSidebar();
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('active');
+}
+
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('active');
+}
+
+// ========== MODAL ==========
+function openModal(tipo, id) {
+  if (tipo === 'agendamento') {
+    populateSelects();
+    if (id) {
+      const a = state.agendamentos.find(x => x.id === id);
+      if (a) {
+        document.getElementById('apptEditId').value = a.id;
+        document.getElementById('apptCliente').value = a.clienteId;
+        document.getElementById('apptServico').value = a.servicoId;
+        document.getElementById('apptData').value = a.data;
+        document.getElementById('apptHora').value = a.hora;
+        document.getElementById('apptValor').value = a.valor;
+        document.getElementById('apptStatus').value = a.status;
+        document.getElementById('apptObs').value = a.obs || '';
+        document.getElementById('modalAgendTitulo').textContent = 'Editar Agendamento';
+      }
+    } else {
+      document.getElementById('apptEditId').value = '';
+      document.getElementById('apptCliente').value = '';
+      document.getElementById('apptServico').value = '';
+      document.getElementById('apptData').value = new Date().toISOString().split('T')[0];
+      document.getElementById('apptHora').value = '';
+      document.getElementById('apptValor').value = '';
+      document.getElementById('apptStatus').value = 'Agendado';
+      document.getElementById('apptObs').value = '';
+      document.getElementById('modalAgendTitulo').textContent = 'Novo Agendamento';
+    }
+  }
+  if (tipo === 'cliente') {
+    if (id) {
+      const c = state.clientes.find(x => x.id === id);
+      if (c) {
+        document.getElementById('clienteEditId').value = c.id;
+        document.getElementById('clienteNome').value = c.nome;
+        document.getElementById('clienteTel').value = c.tel || '';
+        document.getElementById('clienteNasc').value = c.nasc || '';
+        document.getElementById('clienteEmail').value = c.email || '';
+        document.getElementById('clienteInsta').value = c.insta || '';
+        document.getElementById('clienteObs').value = c.obs || '';
+        document.getElementById('modalClienteTitulo').textContent = 'Editar Cliente';
+      }
+    } else {
+      document.getElementById('clienteEditId').value = '';
+      ['clienteNome','clienteTel','clienteNasc','clienteEmail','clienteInsta','clienteObs'].forEach(f => document.getElementById(f).value = '');
+      document.getElementById('modalClienteTitulo').textContent = 'Nova Cliente';
+    }
+  }
+  if (tipo === 'servico') {
+    if (id) {
+      const s = state.servicos.find(x => x.id === id);
+      if (s) {
+        document.getElementById('servicoEditId').value = s.id;
+        document.getElementById('servicoNome').value = s.nome;
+        document.getElementById('servicoCategoria').value = s.categoria;
+        document.getElementById('servicoDesc').value = s.desc || '';
+        document.getElementById('servicoPreco').value = s.preco;
+        document.getElementById('servicoManutencao').value = s.manutencao || '';
+        document.getElementById('servicoDuracao').value = s.duracao || '2h';
+        document.getElementById('modalServicoTitulo').textContent = 'Editar Serviço';
+      }
+    } else {
+      document.getElementById('servicoEditId').value = '';
+      ['servicoNome','servicoDesc','servicoPreco','servicoManutencao'].forEach(f => document.getElementById(f).value = '');
+      document.getElementById('servicoCategoria').value = 'Fio a Fio';
+      document.getElementById('servicoDuracao').value = '2h';
+      document.getElementById('modalServicoTitulo').textContent = 'Novo Serviço';
+    }
+  }
+  document.getElementById('modal-' + tipo).classList.add('open');
+}
+
+function closeModal(tipo) {
+  document.getElementById('modal-' + tipo).classList.remove('open');
+}
+
+document.querySelectorAll('.modal-bg').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+
+// ========== POPULAÇÕES ==========
+function populateSelects() {
+  const sel = document.getElementById('apptCliente');
+  sel.innerHTML = '<option value="">Selecione a cliente...</option>';
+  state.clientes.sort((a, b) => a.nome.localeCompare(b.nome))
+    .forEach(c => sel.innerHTML += `<option value="${c.id}">${c.nome}</option>`);
+
+  const selS = document.getElementById('apptServico');
+  selS.innerHTML = '<option value="">Selecione o serviço...</option>';
+  state.servicos.forEach(s => selS.innerHTML += `<option value="${s.id}" data-preco="${s.preco}">${s.nome}</option>`);
+}
+
+function autoFillPreco() {
+  const sel = document.getElementById('apptServico');
+  const opt = sel.options[sel.selectedIndex];
+  if (opt && opt.dataset.preco) document.getElementById('apptValor').value = opt.dataset.preco;
+}
+
+// ========== SALVAR ==========
+function salvarAgendamento() {
+  const clienteId = document.getElementById('apptCliente').value;
+  const servicoId = document.getElementById('apptServico').value;
+  const data = document.getElementById('apptData').value;
+  const hora = document.getElementById('apptHora').value;
+  if (!clienteId || !servicoId || !data || !hora) {
+    showToast('Preencha os campos obrigatórios!', 'error'); return;
+  }
+  const editId = document.getElementById('apptEditId').value;
+  const cliente = state.clientes.find(c => c.id === clienteId);
+  const servico = state.servicos.find(s => s.id === servicoId);
+  const obj = {
+    id: editId || uid(),
+    clienteId, servicoId,
+    clienteNome: cliente ? cliente.nome : '',
+    servicoNome: servico ? servico.nome : '',
+    data, hora,
+    valor: document.getElementById('apptValor').value,
+    status: document.getElementById('apptStatus').value,
+    obs: document.getElementById('apptObs').value
+  };
+  if (editId) {
+    const i = state.agendamentos.findIndex(x => x.id === editId);
+    state.agendamentos[i] = obj;
+  } else {
+    state.agendamentos.push(obj);
+  }
+  saveState();
+  closeModal('agendamento');
+  showToast('Agendamento salvo!', 'success');
+  renderDashboard(); renderAgendamentos(); renderCalendario();
+}
+
+function salvarCliente() {
+  const nome = document.getElementById('clienteNome').value.trim();
+  if (!nome) { showToast('Informe o nome da cliente!', 'error'); return; }
+  const editId = document.getElementById('clienteEditId').value;
+  const obj = {
+    id: editId || uid(),
+    nome,
+    tel: document.getElementById('clienteTel').value,
+    nasc: document.getElementById('clienteNasc').value,
+    email: document.getElementById('clienteEmail').value,
+    insta: document.getElementById('clienteInsta').value,
+    obs: document.getElementById('clienteObs').value
+  };
+  if (editId) {
+    const i = state.clientes.findIndex(x => x.id === editId);
+    state.clientes[i] = obj;
+  } else {
+    state.clientes.push(obj);
+  }
+  saveState();
+  closeModal('cliente');
+  showToast('Cliente salva!', 'success');
+  renderClientes(); renderDashboard();
+}
+
+function salvarServico() {
+  const nome = document.getElementById('servicoNome').value.trim();
+  const preco = document.getElementById('servicoPreco').value;
+  if (!nome || !preco) { showToast('Informe nome e preço!', 'error'); return; }
+  const editId = document.getElementById('servicoEditId').value;
+  const obj = {
+    id: editId || uid(),
+    nome,
+    categoria: document.getElementById('servicoCategoria').value,
+    desc: document.getElementById('servicoDesc').value,
+    preco: parseFloat(preco),
+    manutencao: parseFloat(document.getElementById('servicoManutencao').value) || null,
+    duracao: document.getElementById('servicoDuracao').value
+  };
+  if (editId) {
+    const i = state.servicos.findIndex(x => x.id === editId);
+    state.servicos[i] = obj;
+  } else {
+    state.servicos.push(obj);
+  }
+  saveState();
+  closeModal('servico');
+  showToast('Serviço salvo!', 'success');
+  renderServicos();
+}
+
+function excluirAgendamento(id) {
+  if (!confirm('Excluir este agendamento?')) return;
+  state.agendamentos = state.agendamentos.filter(x => x.id !== id);
+  saveState(); renderAgendamentos(); renderDashboard(); renderCalendario();
+  showToast('Excluído!', 'info');
+}
+
+function excluirCliente(id) {
+  if (!confirm('Excluir esta cliente?')) return;
+  state.clientes = state.clientes.filter(x => x.id !== id);
+  saveState(); renderClientes(); renderDashboard();
+  showToast('Cliente excluída!', 'info');
+}
+
+function excluirServico(id) {
+  if (!confirm('Excluir este serviço?')) return;
+  state.servicos = state.servicos.filter(x => x.id !== id);
+  saveState(); renderServicos();
+  showToast('Serviço excluído!', 'info');
+}
+
+// ========== WHATSAPP ==========
+function compartilharWhatsApp(id) {
+  const a = state.agendamentos.find(x => x.id === id);
+  if (!a) return;
+  const cliente = state.clientes.find(c => c.id === a.clienteId);
+  const nomePrimeiro = a.clienteNome.split(' ')[0];
+  const studioNome = state.config.nome || 'Lash Studio';
+  const tel = cliente ? cliente.tel : '';
+
+  const msg =
+`✨ *Agendamento Confirmado!* ✨
+
+Olá, ${nomePrimeiro}! 💕
+
+Seu agendamento está confirmado. Veja os detalhes:
+
+📅 *Data:* ${formatDate(a.data)}
+🕐 *Horário:* ${a.hora}
+💅 *Serviço:* ${a.servicoNome}
+💰 *Valor:* ${formatMoney(a.valor)}
+
+_Lembre-se de chegar com os cílios limpos, sem maquiagem e sem máscara de cílios._
+
+Em caso de imprevisto, me avise com antecedência. 🙏
+
+Qualquer dúvida, estou à disposição! ❤️
+— ${studioNome}`;
+
+  const telLimpo = tel ? tel.replace(/\D/g, '') : '';
+  const urlBase = 'https://api.whatsapp.com/send';
+  const params = telLimpo
+    ? `?phone=55${telLimpo}&text=${encodeURIComponent(msg)}`
+    : `?text=${encodeURIComponent(msg)}`;
+  window.open(urlBase + params, '_blank');
+}
+
+// ========== RENDER ==========
+function renderDashboard() {
+  const today = new Date().toISOString().split('T')[0];
+  const mes = today.slice(0, 7);
+  const hoje = state.agendamentos.filter(a => a.data === today).length;
+  const mesCount = state.agendamentos.filter(a => a.data && a.data.startsWith(mes)).length;
+  const receita = state.agendamentos
+    .filter(a => a.data && a.data.startsWith(mes) && a.status !== 'Cancelado')
+    .reduce((s, a) => s + (parseFloat(a.valor) || 0), 0);
+  document.getElementById('stat-hoje').textContent = hoje;
+  document.getElementById('stat-mes').textContent = mesCount;
+  document.getElementById('stat-clientes').textContent = state.clientes.length;
+  document.getElementById('stat-receita').textContent = 'R$' + receita.toLocaleString('pt-BR', { minimumFractionDigits: 0 });
+
+  const prox = state.agendamentos
+    .filter(a => a.data >= today && a.status !== 'Cancelado')
+    .sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora))
+    .slice(0, 5);
+  const dp = document.getElementById('dash-proximos');
+  if (!prox.length) {
+    dp.innerHTML = '<div class="empty-state"><p>Nenhum agendamento próximo</p></div>'; return;
+  }
+  dp.innerHTML = prox.map(a => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--gray-border);">
+      <div>
+        <div style="font-weight:500;font-size:14px;">${a.clienteNome}</div>
+        <div style="font-size:12px;color:var(--text-muted);">${a.servicoNome} · ${formatDate(a.data)} ${a.hora}</div>
+      </div>
+      <span class="badge badge-${a.status.toLowerCase()}">${a.status}</span>
+    </div>`).join('');
+
+  const contagem = {};
+  state.agendamentos.forEach(a => {
+    if (a.servicoNome) contagem[a.servicoNome] = (contagem[a.servicoNome] || 0) + 1;
+  });
+  const top = Object.entries(contagem).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const ds = document.getElementById('dash-servicos-pop');
+  if (!top.length) { ds.innerHTML = '<div class="empty-state"><p>Faça agendamentos para ver aqui</p></div>'; return; }
+  ds.innerHTML = top.map(([s, n]) => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--gray-border);">
+      <div style="font-size:14px;font-weight:500;">${s}</div>
+      <div style="font-size:13px;color:var(--text-muted);">${n}x</div>
+    </div>`).join('');
+}
+
+function renderAgendamentos() {
+  const q = document.getElementById('searchAgendamento').value.toLowerCase();
+  const st = document.getElementById('filterStatus').value;
+  let list = state.agendamentos
+    .filter(a => (!q || a.clienteNome.toLowerCase().includes(q) || a.servicoNome.toLowerCase().includes(q)))
+    .filter(a => !st || a.status === st)
+    .sort((a, b) => (b.data + b.hora).localeCompare(a.data + a.hora));
+
+  const tb = document.getElementById('tableAgendamentos');
+  if (!list.length) {
+    tb.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:32px;">Nenhum agendamento encontrado</td></tr>'; return;
+  }
+  tb.innerHTML = list.map(a => `
+    <tr>
+      <td style="font-weight:500;">${a.clienteNome}</td>
+      <td>${a.servicoNome}</td>
+      <td>${formatDate(a.data)}</td>
+      <td>${a.hora}</td>
+      <td style="font-family:'Cormorant Garamond',serif;font-size:15px;">${formatMoney(a.valor)}</td>
+      <td><span class="badge badge-${a.status.toLowerCase()}">${a.status}</span></td>
+      <td>
+        <div style="display:flex;gap:4px;">
+          <button class="icon-btn" onclick="compartilharWhatsApp('${a.id}')" title="Enviar confirmação pelo WhatsApp" style="color:#25D366;border-color:#25D366;background:#f0fdf4;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M11.999 2C6.477 2 2 6.477 2 12c0 1.89.524 3.655 1.432 5.163L2 22l4.977-1.403A9.953 9.953 0 0012 22c5.522 0 10-4.478 10-10S17.521 2 12 2zm0 18.182a8.174 8.174 0 01-4.168-1.14l-.299-.177-3.093.872.835-3.048-.194-.313A8.182 8.182 0 013.818 12c0-4.511 3.671-8.182 8.182-8.182 4.51 0 8.181 3.671 8.181 8.182 0 4.51-3.671 8.182-8.182 8.182z"/></svg>
+          </button>
+          <button class="icon-btn" onclick="openModal('agendamento','${a.id}')" title="Editar">✎</button>
+          <button class="icon-btn" onclick="excluirAgendamento('${a.id}')" title="Excluir" style="color:var(--danger)">✕</button>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+function renderClientes() {
+  const q = document.getElementById('searchCliente').value.toLowerCase();
+  let list = state.clientes.filter(c => !q || c.nome.toLowerCase().includes(q))
+    .sort((a, b) => a.nome.localeCompare(b.nome));
+  const el = document.getElementById('clientesList');
+  if (!list.length) {
+    el.innerHTML = '<div style="grid-column:1/-1"><div class="empty-state"><p>Nenhuma cliente cadastrada</p></div></div>'; return;
+  }
+  el.innerHTML = list.map(c => {
+    const nAppts = state.agendamentos.filter(a => a.clienteId === c.id).length;
+    return `
+    <div class="client-card">
+      <div class="avatar">${getInitials(c.nome)}</div>
+      <div class="client-info">
+        <div class="client-name">${c.nome}</div>
+        <div class="client-meta">${c.tel || 'Sem telefone'} ${c.insta ? '· ' + c.insta : ''}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+        <span class="client-badge">${nAppts} visita${nAppts !== 1 ? 's' : ''}</span>
+        <div style="display:flex;gap:4px;">
+          <button class="icon-btn" onclick="openModal('cliente','${c.id}')">✎</button>
+          <button class="icon-btn" onclick="excluirCliente('${c.id}')" style="color:var(--danger)">✕</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderServicos() {
+  const el = document.getElementById('servicosList');
+  if (!state.servicos.length) {
+    el.innerHTML = `<div style="grid-column:1/-1"><div class="empty-state"><p>Nenhum serviço cadastrado. <br>Use o botão "+ Novo Serviço" para adicionar.</p></div></div>`; return;
+  }
+  el.innerHTML = state.servicos.map(s => `
+    <div class="service-card">
+      <div class="service-card-actions">
+        <button class="icon-btn" onclick="openModal('servico','${s.id}')">✎</button>
+        <button class="icon-btn" onclick="excluirServico('${s.id}')" style="color:var(--danger)">✕</button>
+      </div>
+      <div class="service-name">${s.nome}</div>
+      <div class="service-tag">${s.categoria}</div>
+      <div class="service-desc">${s.desc || 'Sem descrição'}</div>
+      <div class="service-price-row">
+        <div class="service-price-item">
+          <span class="price-label">Aplicação</span>
+          <span class="price-val">${formatMoney(s.preco)}</span>
+        </div>
+        ${s.manutencao ? `<div class="service-price-item">
+          <span class="price-label">Manutenção</span>
+          <span class="price-val">${formatMoney(s.manutencao)}</span>
+        </div>` : ''}
+        <div class="service-price-item">
+          <span class="price-label">Duração</span>
+          <span style="font-size:14px;color:var(--text-muted);">${s.duracao || '—'}</span>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+// ========== CALENDÁRIO ==========
+const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const DIAS_SEMANA = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+
+function mudaMes(delta) {
+  state.calMes += delta;
+  if (state.calMes > 11) { state.calMes = 0; state.calAno++; }
+  if (state.calMes < 0) { state.calMes = 11; state.calAno--; }
+  renderCalendario();
+}
+
+function renderCalendario() {
+  document.getElementById('calLabel').textContent = MESES[state.calMes] + ' ' + state.calAno;
+  const grid = document.getElementById('calendarGrid');
+  grid.innerHTML = DIAS_SEMANA.map(d => `<div class="cal-day-name">${d}</div>`).join('');
+
+  const primeiro = new Date(state.calAno, state.calMes, 1).getDay();
+  const diasMes = new Date(state.calAno, state.calMes + 1, 0).getDate();
+  const diasAnterior = new Date(state.calAno, state.calMes, 0).getDate();
+  const today = new Date().toISOString().split('T')[0];
+
+  for (let i = 0; i < primeiro; i++) {
+    const d = diasAnterior - primeiro + 1 + i;
+    grid.innerHTML += `<div class="cal-day other-month"><div class="cal-day-num">${d}</div></div>`;
+  }
+
+  for (let d = 1; d <= diasMes; d++) {
+    const dateStr = `${state.calAno}-${String(state.calMes + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const appts = state.agendamentos.filter(a => a.data === dateStr);
+    const isToday = dateStr === today;
+    const isSel = dateStr === state.calDiaSel;
+    let cls = 'cal-day';
+    if (isToday) cls += ' today';
+    if (isSel) cls += ' selected';
+    const events = appts.slice(0, 2).map(a => `<div class="cal-event">${a.hora} ${a.clienteNome.split(' ')[0]}</div>`).join('');
+    const more = appts.length > 2 ? `<div style="font-size:10px;color:var(--text-muted);">+${appts.length - 2} mais</div>` : '';
+    grid.innerHTML += `<div class="${cls}" onclick="selectCalDay('${dateStr}')">
+      <div class="cal-day-num">${d}</div>${events}${more}</div>`;
+  }
+
+  const total = primeiro + diasMes;
+  const resto = total % 7 === 0 ? 0 : 7 - (total % 7);
+  for (let i = 1; i <= resto; i++) {
+    grid.innerHTML += `<div class="cal-day other-month"><div class="cal-day-num">${i}</div></div>`;
+  }
+}
+
+function selectCalDay(date) {
+  state.calDiaSel = date;
+  renderCalendario();
+  const appts = state.agendamentos.filter(a => a.data === date).sort((a, b) => a.hora.localeCompare(b.hora));
+  document.getElementById('calDayTitle').textContent = 'Agendamentos em ' + formatDate(date);
+  const el = document.getElementById('calDayList');
+  if (!appts.length) {
+    el.innerHTML = '<div class="empty-state"><p>Nenhum agendamento neste dia</p></div>'; return;
+  }
+  el.innerHTML = appts.map(a => `
+    <div class="appointment-detail">
+      <div class="appt-time">${a.hora}</div>
+      <div class="appt-client">${a.clienteNome}</div>
+      <div class="appt-service">${a.servicoNome} · ${formatMoney(a.valor)}</div>
+      ${a.obs ? `<div style="font-size:12px;color:var(--text-muted);margin-top:6px;">💬 ${a.obs}</div>` : ''}
+      <div class="appt-actions">
+        <span class="badge badge-${a.status.toLowerCase()}">${a.status}</span>
+        <button class="icon-btn" onclick="compartilharWhatsApp('${a.id}')" title="Enviar pelo WhatsApp" style="color:#25D366;border-color:#25D366;background:#f0fdf4;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M11.999 2C6.477 2 2 6.477 2 12c0 1.89.524 3.655 1.432 5.163L2 22l4.977-1.403A9.953 9.953 0 0012 22c5.522 0 10-4.478 10-10S17.521 2 12 2zm0 18.182a8.174 8.174 0 01-4.168-1.14l-.299-.177-3.093.872.835-3.048-.194-.313A8.182 8.182 0 013.818 12c0-4.511 3.671-8.182 8.182-8.182 4.51 0 8.181 3.671 8.181 8.182 0 4.51-3.671 8.182-8.182 8.182z"/></svg>
+        </button>
+        <button class="icon-btn" onclick="openModal('agendamento','${a.id}')">✎</button>
+        <button class="icon-btn" onclick="excluirAgendamento('${a.id}')" style="color:var(--danger)">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+// ========== CONFIG ==========
+function renderConfig() {
+  const c = state.config;
+  if (c.nome) document.getElementById('cfg-nome').value = c.nome;
+  if (c.slogan) document.getElementById('cfg-slogan').value = c.slogan;
+  if (c.tel) document.getElementById('cfg-tel').value = c.tel;
+  if (c.end) document.getElementById('cfg-end').value = c.end;
+  if (c.insta) document.getElementById('cfg-insta').value = c.insta;
+
+  const hg = document.getElementById('horariosGrid');
+  hg.innerHTML = Object.entries(state.horarios).map(([dia, v]) => `
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap;">
+      <label style="width:72px;font-size:13px;text-transform:none;letter-spacing:0;color:var(--text-main);font-weight:500;">${dia}</label>
+      <input type="checkbox" id="h-${dia}" ${v.ativo ? 'checked' : ''} style="width:auto;cursor:pointer;" onchange="toggleHorario('${dia}')">
+      <input type="time" id="hi-${dia}" value="${v.inicio}" style="width:110px;" ${!v.ativo ? 'disabled' : ''}>
+      <span style="font-size:13px;color:var(--text-muted);">às</span>
+      <input type="time" id="hf-${dia}" value="${v.fim}" style="width:110px;" ${!v.ativo ? 'disabled' : ''}>
+    </div>`).join('');
+}
+
+function toggleHorario(dia) {
+  const ativo = document.getElementById('h-' + dia).checked;
+  document.getElementById('hi-' + dia).disabled = !ativo;
+  document.getElementById('hf-' + dia).disabled = !ativo;
+}
+
+function salvarConfig() {
+  state.config = {
+    nome: document.getElementById('cfg-nome').value,
+    slogan: document.getElementById('cfg-slogan').value,
+    tel: document.getElementById('cfg-tel').value,
+    end: document.getElementById('cfg-end').value,
+    insta: document.getElementById('cfg-insta').value
+  };
+  document.getElementById('studioName').textContent = state.config.nome || 'Lash Studio';
+  document.getElementById('studioSlogan').textContent = state.config.slogan || 'by Beauty Expert';
+  document.title = (state.config.nome || 'Lash Studio') + ' — Agendamentos';
+  saveState(); showToast('Configurações salvas!', 'success');
+}
+
+function salvarHorarios() {
+  Object.keys(state.horarios).forEach(dia => {
+    state.horarios[dia] = {
+      ativo: document.getElementById('h-' + dia).checked,
+      inicio: document.getElementById('hi-' + dia).value,
+      fim: document.getElementById('hf-' + dia).value
+    };
+  });
+  saveState(); showToast('Horários salvos!', 'success');
+}
+
+// ========== DADOS INICIAIS ==========
+function carregarDadosIniciais() {
+  if (state.servicos.length === 0) {
+    state.servicos = [
+      { id: uid(), nome: 'Fio a Fio Clássico', categoria: 'Fio a Fio', desc: 'Técnica clássica com 1 fio sintético por cílio natural. Efeito natural e elegante, perfeito para o dia a dia.', preco: 180, manutencao: 90, duracao: '2h' },
+      { id: uid(), nome: 'Volume Russo', categoria: 'Volume Russo', desc: 'Fios ultrafinos em leques sobre cada cílio natural. Efeito volumoso e marcante com 3 a 6 fios por cílio.', preco: 350, manutencao: 180, duracao: '2h30' },
+      { id: uid(), nome: 'Mega Volume', categoria: 'Mega Volume', desc: 'Leques maiores com até 15 fios ultrafinos por cílio. Efeito dramático e glamouroso para quem ama ousar.', preco: 450, manutencao: 220, duracao: '3h' },
+      { id: uid(), nome: 'Híbrido', categoria: 'Híbrido', desc: 'Combina fio a fio e volume russo na mesma aplicação. Equilíbrio perfeito entre naturalidade e volume.', preco: 280, manutencao: 140, duracao: '2h30' },
+      { id: uid(), nome: 'Fox Eyes', categoria: 'Fox Eyes', desc: 'Aplicação estratégica que alonga o olhar para os cantos externos, criando um efeito sensual e felino.', preco: 320, manutencao: 160, duracao: '2h30' },
+      { id: uid(), nome: 'Remoção', categoria: 'Remoção', desc: 'Remoção segura e profissional das extensões de cílios com produto adequado, sem danificar os fios naturais.', preco: 60, manutencao: null, duracao: '1h' }
+    ];
+    saveState();
+  }
+  if (state.config.nome) {
+    document.getElementById('studioName').textContent = state.config.nome;
+    document.getElementById('studioSlogan').textContent = state.config.slogan || 'by Beauty Expert';
+    document.title = state.config.nome + ' — Agendamentos';
+  }
+}
+
+// ========== INIT ==========
+carregarDadosIniciais();
+renderDashboard();
+</script>
+</body>
+</html>
